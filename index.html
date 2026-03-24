@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""
+Russian Roulette - Terminal Game
+A 6-chamber revolver with one bullet. Will you survive?
+"""
+
+import random
+import time
+import sys
+
+
+# ── ANSI color codes ──────────────────────────────────────────────────────────
+RED    = "\033[91m"
+GREEN  = "\033[92m"
+YELLOW = "\033[93m"
+CYAN   = "\033[96m"
+WHITE  = "\033[97m"
+DIM    = "\033[2m"
+BOLD   = "\033[1m"
+RESET  = "\033[0m"
+
+
+# ── Art ───────────────────────────────────────────────────────────────────────
+REVOLVER = f"""{DIM}
+        ___________
+       /           \\
+      | O  O  O  O |
+      | O  O       |
+       \\___________/
+          |   |
+          |___|
+          |===|
+         /     \\
+{RESET}"""
+
+SKULL = f"""
+{RED}
+  ░░░░░░░
+ ░░     ░░
+░░  ◉ ◉  ░░
+░░   ▲   ░░
+░░  ═══  ░░
+ ░░░░░░░░░
+{RESET}"""
+
+SAFE = f"""
+{GREEN}
+  ·····
+ ·     ·
+·  ◡ ◡  ·
+·   ‿   ·
+·  ───  ·
+ ·······
+{RESET}"""
+
+
+def clear_line():
+    print("\r" + " " * 60 + "\r", end="", flush=True)
+
+
+def slow_print(text, delay=0.03):
+    for char in text:
+        print(char, end="", flush=True)
+        time.sleep(delay)
+    print()
+
+
+def spinning_animation(duration=1.5):
+    """Simulate the cylinder spinning."""
+    frames = ["◐", "◓", "◑", "◒"]
+    end_time = time.time() + duration
+    print(f"  {YELLOW}Spinning the cylinder...{RESET}", end="", flush=True)
+    while time.time() < end_time:
+        for frame in frames:
+            print(f"\r  {YELLOW}Spinning the cylinder... {frame}{RESET}", end="", flush=True)
+            time.sleep(0.08)
+    print(f"\r  {YELLOW}Cylinder locked in place. {BOLD}*click*{RESET}          ")
+
+
+def pulling_trigger_animation():
+    """Dramatic trigger-pull animation."""
+    steps = [
+        "  Finger on trigger...",
+        "  Pulling slowly......",
+        "  Almost there.......",
+        "  ...................",
+    ]
+    for step in steps:
+        print(f"{CYAN}{step}{RESET}", flush=True)
+        time.sleep(0.5)
+
+
+def play_round(chamber_size=6):
+    """
+    Returns True if the player survives, False if they don't.
+    One bullet is randomly placed in one of the chambers.
+    """
+    bullet_position = random.randint(1, chamber_size)
+    trigger_position = 1  # The chamber that fires when you pull the trigger
+    return trigger_position != bullet_position
+
+
+def show_stats(rounds_survived, total_probability):
+    print(f"\n{DIM}──────────────────────────────────{RESET}")
+    print(f"  {BOLD}Rounds survived:{RESET}  {GREEN}{rounds_survived}{RESET}")
+    print(f"  {BOLD}Odds you faced:{RESET}   {YELLOW}{total_probability:.4%}{RESET}")
+    print(f"{DIM}──────────────────────────────────{RESET}\n")
+
+
+def main():
+    CHAMBER_SIZE = 6
+
+    print(REVOLVER)
+    print(f"{BOLD}{RED}  ██████╗ ██╗   ██╗███████╗███████╗██╗ █████╗ ███╗  ██╗{RESET}")
+    print(f"{BOLD}{RED}  ██╔══██╗██║   ██║██╔════╝██╔════╝██║██╔══██╗████╗ ██║{RESET}")
+    print(f"{BOLD}{RED}  ██████╔╝██║   ██║███████╗███████╗██║███████║██╔██╗██║{RESET}")
+    print(f"{BOLD}{RED}  ██╔══██╗██║   ██║╚════██║╚════██║██║██╔══██║██║╚████║{RESET}")
+    print(f"{BOLD}{RED}  ██║  ██║╚██████╔╝███████║███████║██║██║  ██║██║ ╚███║{RESET}")
+    print(f"{BOLD}{RED}  ╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚══════╝╚═╝╚═╝  ╚═╝╚═╝  ╚═╝{RESET}")
+    print(f"\n  {BOLD}{WHITE}R O U L E T T E{RESET}\n")
+
+    slow_print(f"  {DIM}A {CHAMBER_SIZE}-chamber revolver. One bullet. Pure chance.{RESET}", delay=0.02)
+    print()
+
+    rounds_survived = 0
+    cumulative_survival_prob = 1.0
+    survival_prob_per_round = (CHAMBER_SIZE - 1) / CHAMBER_SIZE  # 5/6 ≈ 83.3%
+
+    while True:
+        print(f"  {BOLD}What will you do?{RESET}")
+        print(f"  {GREEN}[p]{RESET} Pull the trigger")
+        print(f"  {YELLOW}[r]{RESET} Re-spin the cylinder")
+        print(f"  {CYAN}[s]{RESET} Show stats")
+        print(f"  {RED}[q]{RESET} Walk away")
+        print()
+
+        choice = input(f"  {BOLD}>{RESET} ").strip().lower()
+        print()
+
+        if choice == "q":
+            if rounds_survived > 0:
+                slow_print(f"  {GREEN}Smart move. You walk away alive.{RESET}", delay=0.03)
+                show_stats(rounds_survived, cumulative_survival_prob)
+            else:
+                slow_print(f"  {DIM}You never even tried. Wise... or cowardly.{RESET}", delay=0.03)
+            print()
+            sys.exit(0)
+
+        elif choice == "s":
+            if rounds_survived == 0:
+                print(f"  {DIM}No rounds played yet.{RESET}\n")
+            else:
+                show_stats(rounds_survived, cumulative_survival_prob)
+
+        elif choice == "r":
+            spinning_animation(duration=1.2)
+            print(f"  {DIM}The cylinder has been re-spun.{RESET}\n")
+            # Re-spinning resets probability tracking for this pull
+            # (each spin is independent)
+
+        elif choice == "p":
+            spinning_animation(duration=1.8)
+            print()
+            pulling_trigger_animation()
+            print()
+
+            survived = play_round(CHAMBER_SIZE)
+            cumulative_survival_prob *= survival_prob_per_round
+
+            if survived:
+                rounds_survived += 1
+                print(SAFE)
+                slow_print(f"  {BOLD}{GREEN}*CLICK*{RESET}{GREEN} — Empty chamber. You survive.{RESET}", delay=0.04)
+                print(f"\n  {DIM}Your heart pounds. Adrenaline surges.{RESET}\n")
+                show_stats(rounds_survived, cumulative_survival_prob)
+            else:
+                print(SKULL)
+                slow_print(f"  {BOLD}{RED}*BANG*{RESET}{RED} — The bullet was waiting for you.{RESET}", delay=0.04)
+                print(f"\n  {DIM}Game over. You survived {rounds_survived} round(s).{RESET}")
+                if rounds_survived > 0:
+                    show_stats(rounds_survived, cumulative_survival_prob)
+                print(f"  {RED}Better luck in the next life.{RESET}\n")
+                sys.exit(0)
+
+        else:
+            print(f"  {DIM}Unknown command. Use p / r / s / q.{RESET}\n")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print(f"\n\n  {DIM}You fled the table.{RESET}\n")
+        sys.exit(0)
